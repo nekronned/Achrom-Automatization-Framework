@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -46,7 +47,7 @@ public final class Corrida {
         try {
             List<String> lineas = Files.exists(archivo)
                     ? Files.readAllLines(archivo, StandardCharsets.UTF_8)
-                    : new java.util.ArrayList<>();
+                    : new ArrayList<>();
             int numero = 1;
             boolean encontrada = false;
             for (int i = 0; i < lineas.size(); i++) {

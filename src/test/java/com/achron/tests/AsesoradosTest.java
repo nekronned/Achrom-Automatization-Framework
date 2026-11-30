@@ -8,8 +8,8 @@ import com.achron.core.BaseTest;
 import com.achron.core.CuentaDePrueba;
 import com.achron.core.Modulo;
 import com.achron.pages.AsesoradosPage;
-import com.achron.pages.AtletaPage;
 import com.achron.pages.CarteraPage;
+import com.achron.pages.ChatPage;
 import com.achron.pages.LoginPage;
 import com.achron.pages.MenuLateral;
 import java.time.LocalDate;
@@ -17,10 +17,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.openqa.selenium.By;
 
 /**
- * Lo que hace el coach con sus asesorados. Al empezar se crea un coach con nombre unico y dos atletas
+ * Lo que hace el coach con sus asesorados. Al empezar se crea un coach con nombre unico y tres atletas
  * que lo eligen: el atleta A registra un pago y le escribe por el chat; B y C registran otro pago cada uno.
  * Los pagos son de prueba: solo se sube una imagen como comprobante, no se mueve dinero.
  */
@@ -55,7 +54,7 @@ class AsesoradosTest extends BaseTest {
                 atleta -> atleta.registrarPago(monto, ArchivosDePrueba.imagenPng()));
     }
 
-    // atleta: A o B. valor: dato del caso ("asesorados.xxx" = de datos.properties)
+    // atleta: A, B o C. valor: dato del caso ("asesorados.xxx" = de datos.properties)
     @ParameterizedTest(name = "{0} {2}")
     @CsvSource(delimiter = '|', value = {
             "ASE-01 | Lista de asesorados   | El atleta que eligio al coach aparece en su lista   | enLista          | A | -                          | Alta",
@@ -111,9 +110,9 @@ class AsesoradosTest extends BaseTest {
             case "buscar": {
                 asesorados.abrirLista();
                 asesorados.apareceEnLista(atleta);
-                web.escribir(By.cssSelector("main input[placeholder^='Buscar']"), atleta);
-                boolean soloEl = web.esperarQue("corta", d -> web.todos(By.cssSelector("main tbody tr")).size() == 1 && !asesorados.fila(atleta).isEmpty());
-                verificar("La busqueda encuentra al asesorado", "una fila con '" + atleta + "'", web.todos(By.cssSelector("main tbody tr")).size() + " fila(s)", soloEl);
+                asesorados.buscar(atleta);
+                boolean soloEl = web.esperarQue("corta", d -> asesorados.filasVisibles() == 1 && !asesorados.fila(atleta).isEmpty());
+                verificar("La busqueda encuentra al asesorado", "una fila con '" + atleta + "'", asesorados.filasVisibles() + " fila(s)", soloEl);
                 break;
             }
 
@@ -158,7 +157,7 @@ class AsesoradosTest extends BaseTest {
                     boolean agendada = web.esperarQue("respuesta", d -> !web.textoPagina().contains("Sin sesiones programadas"));
                     verificar("La sesion queda en la agenda", "agenda con 1 sesion o mas", agendada ? "aparece en la agenda" : "Sin sesiones programadas", agendada);
                 } else {
-                    String errores = (web.mensajeNavegador(By.cssSelector("[role='dialog'] input[type='date']")) + " " + aviso).trim();
+                    String errores = (asesorados.mensajeFechaSesion() + " " + aviso).trim();
                     verificar("No programa la sesion", "sin aviso de exito", siVacio(aviso, "ningun aviso"), !aviso.toLowerCase().contains("program") || aviso.toLowerCase().contains("error"));
                     verificar("Mensaje que pida la fecha", "un texto que pida la fecha", siVacio(errores, "ningun mensaje"), !errores.isEmpty());
                 }
@@ -293,8 +292,8 @@ class AsesoradosTest extends BaseTest {
             case "verMensaje":
             case "responder":
             case "mensajeVacio": {
-                web.irA("chat");
-                web.clic(By.xpath("//main//*[contains(text(), '" + atleta + "')]"));
+                ChatPage chat = new ChatPage(web);
+                chat.abrirConversacionCon(atleta);
                 if (accion.equals("verMensaje")) {
                     boolean visto = web.esperarTexto(mensajeAtleta);
                     verificar("Muestra el mensaje del atleta", mensajeAtleta, visto ? "aparece" : "no aparece", visto);
@@ -302,25 +301,16 @@ class AsesoradosTest extends BaseTest {
                     String respuesta = valor + " " + Corrida.numero();
                     caso.dato("respuesta '" + respuesta + "'");
                     web.esperarTexto(mensajeAtleta); // que la conversacion termine de cargar antes de escribir
-                    web.escribir(AtletaPage.MENSAJE, respuesta);
-                    web.clic(AtletaPage.ENVIAR_MENSAJE);
-                    boolean enviado = web.esperarTexto(respuesta);
+                    boolean enviado = chat.enviarMensaje(respuesta);
                     verificar("La respuesta aparece en la conversacion", respuesta, enviado ? "aparece" : "no aparece", enviado);
                     web.recargar();
-                    web.clic(By.xpath("//main//*[contains(text(), '" + atleta + "')]"));
+                    chat.elegirConversacion(atleta);
                     boolean guardado = web.esperarTexto(respuesta);
                     verificar("La respuesta sigue despues de recargar", respuesta, guardado ? "aparece" : "no aparece", guardado);
                 } else {
                     web.esperarTexto(mensajeAtleta);
-                    int antes = web.texto(By.tagName("main")).length();
-                    web.escribir(AtletaPage.MENSAJE, "   ");
-                    if (!web.encontrar(AtletaPage.ENVIAR_MENSAJE).isEnabled()) {
-                        verificar("No envia un mensaje vacio", "no se puede enviar", "boton de enviar deshabilitado", true);
-                        break;
-                    }
-                    web.clic(AtletaPage.ENVIAR_MENSAJE);
-                    boolean cambio = web.esperarQue("corta", d -> web.texto(By.tagName("main")).length() > antes + 3);
-                    verificar("No envia un mensaje vacio", "la conversacion no cambia", cambio ? "aparecio un mensaje nuevo" : "no cambio", !cambio);
+                    String resultado = chat.intentarMensajeVacio();
+                    verificar("No envia un mensaje vacio", "no se puede enviar o la conversacion no cambia", resultado, !resultado.equals("aparecio un mensaje nuevo"));
                 }
                 break;
             }
@@ -398,7 +388,7 @@ class AsesoradosTest extends BaseTest {
             case "buscarCartera": {
                 cartera.abrir();
                 web.esperarQue("respuesta", d -> !cartera.movimiento(atletaB).isEmpty());
-                web.escribir(By.cssSelector("main input[placeholder^='Buscar por asesorado']"), atleta);
+                cartera.buscar(atleta);
                 boolean ok = web.esperarQue("respuesta", d -> !cartera.movimiento(atleta).isEmpty() && cartera.movimiento(atletaB).isEmpty());
                 verificar("Solo muestra los pagos del asesorado buscado", atleta, "B: " + siVacio(cartera.movimiento(atletaB), "no aparece") + " | buscado: " + siVacio(cartera.movimiento(atleta), "no aparece"), ok);
                 break;
@@ -433,7 +423,7 @@ class AsesoradosTest extends BaseTest {
                 // al atleta su panel le dice "Solo tu coach puede actualizar este valor"
                 abrirDetalle(asesorados, atleta);
                 web.esperarTexto("Agenda programada");
-                boolean puede = web.existe(By.xpath("//main//input | //main//button[contains(translate(., 'EDITARPSO', 'editarpso'), 'editar') or contains(translate(., 'PESO', 'peso'), 'peso')]"));
+                boolean puede = asesorados.hayControlDePeso();
                 verificar("El detalle permite actualizar el peso", "un campo o un boton para el peso", puede ? "hay un control" : "no hay ninguno", puede);
                 break;
             }

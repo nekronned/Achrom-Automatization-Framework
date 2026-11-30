@@ -4,6 +4,9 @@ import com.achron.core.Acciones;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.interactions.Actions;
 
 /** Panel de control (/dashboard). */
 public class PanelPage {
@@ -12,6 +15,9 @@ public class PanelPage {
             "(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre) \\d{4}");
     private static final By MES_SIGUIENTE = By.cssSelector("main button[aria-label='Go to next month']");
     private static final By MES_ANTERIOR = By.cssSelector("main button[aria-label='Go to previous month']");
+    private static final By GRAFICO_ACTIVIDAD = By.xpath("(//main//*[starts-with(normalize-space(text()), 'Actividad de Alumnos')]"
+            + "/following::*[name()='svg' and contains(@class, 'recharts-surface')])[1]");
+    private static final By ETIQUETA_GRAFICO = By.cssSelector(".recharts-tooltip-wrapper");
 
     private final Acciones web;
 
@@ -42,7 +48,7 @@ public class PanelPage {
     }
 
     public String mesDelCalendario() {
-        Matcher m = MES.matcher(web.texto(By.tagName("main")));
+        Matcher m = MES.matcher(web.textoMain());
         return m.find() ? m.group() : "";
     }
 
@@ -63,16 +69,14 @@ public class PanelPage {
 
     /** Pasa el mouse por el grafico "Actividad de Alumnos" y devuelve lo que dice su etiqueta en cada punto ("" si no sale). */
     public String valoresDelGraficoDeActividad() {
-        org.openqa.selenium.By grafico = org.openqa.selenium.By.xpath("(//main//*[starts-with(normalize-space(text()), 'Actividad de Alumnos')]/following::*[name()='svg' and contains(@class, 'recharts-surface')])[1]");
-        org.openqa.selenium.WebElement svg = web.encontrar(grafico);
-        ((org.openqa.selenium.JavascriptExecutor) web.driver()).executeScript("arguments[0].scrollIntoView({block: 'center'});", svg);
+        WebElement svg = web.encontrar(GRAFICO_ACTIVIDAD);
+        ((JavascriptExecutor) web.driver()).executeScript("arguments[0].scrollIntoView({block: 'center'});", svg);
         StringBuilder valores = new StringBuilder();
         int ancho = svg.getSize().getWidth();
         for (int i = 1; i <= 7; i++) {
-            new org.openqa.selenium.interactions.Actions(web.driver()).moveToElement(svg, -ancho / 2 + ancho * i / 8, 0).perform();
-            org.openqa.selenium.By etiqueta = org.openqa.selenium.By.cssSelector(".recharts-tooltip-wrapper");
-            web.esperarQue("corta", d -> web.texto(etiqueta).contains("semana"));
-            String texto = web.texto(etiqueta);
+            new Actions(web.driver()).moveToElement(svg, -ancho / 2 + ancho * i / 8, 0).perform();
+            web.esperarQue("corta", d -> web.texto(ETIQUETA_GRAFICO).contains("semana"));
+            String texto = web.texto(ETIQUETA_GRAFICO);
             if (!texto.isEmpty() && valores.indexOf(texto) < 0) valores.append(texto).append(" | ");
         }
         return valores.toString().trim();

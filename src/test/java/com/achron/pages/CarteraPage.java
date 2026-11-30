@@ -7,6 +7,7 @@ import org.openqa.selenium.By;
 public class CarteraPage {
 
     private static final By MOTIVO = By.cssSelector("[role='dialog'][data-state='open'] textarea");
+    private static final By BUSCAR_ASESORADO = By.cssSelector("main input[placeholder^='Buscar por asesorado']");
 
     /** Tarjeta de un comprobante en la bandeja: el bloque que tiene el nombre y un solo boton "Ver comprobante". */
     private static final String TARJETA = "//main//*[contains(text(), '%s')][not(ancestor::table)]"
@@ -31,6 +32,11 @@ public class CarteraPage {
     public void verComprobante(String asesorado) {
         web.clic(By.xpath(TARJETA.replace("%s", asesorado) + "//button[normalize-space()='Ver comprobante']"));
         web.encontrar(Acciones.DIALOGO);
+    }
+
+    /** Busca en el historial de movimientos por el nombre del asesorado. */
+    public void buscar(String asesorado) {
+        web.escribir(BUSCAR_ASESORADO, asesorado);
     }
 
     public void aprobar() {

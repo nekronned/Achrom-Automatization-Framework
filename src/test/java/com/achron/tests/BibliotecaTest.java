@@ -1,5 +1,6 @@
 package com.achron.tests;
 
+import com.achron.config.Configuracion;
 import com.achron.config.Corrida;
 import com.achron.core.Acciones;
 import com.achron.core.BaseTest;
@@ -138,7 +139,7 @@ class BibliotecaTest extends BaseTest {
 
             case "crearConEjercicio": {
                 String nombre = valor + " con ejercicio";
-                String ejercicio = com.achron.config.Configuracion.texto("asesorados.ejercicio");
+                String ejercicio = Configuracion.texto("asesorados.ejercicio");
                 caso.dato("rutina '" + nombre + "', ejercicio '" + ejercicio + "'");
                 biblioteca.abrirFormulario(tipo);
                 web.escribir(biblioteca.campoNombre(tipo), nombre);

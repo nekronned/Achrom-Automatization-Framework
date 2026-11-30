@@ -31,11 +31,37 @@ public class Acciones {
     public static final By DIALOGO = By.cssSelector("[role='dialog'][data-state='open']");
     /** Textos de error en rojo dentro de una ventana. */
     public static final By ERRORES_DIALOGO = By.cssSelector("[role='dialog'] p[class*='text-red'], [role='dialog'] .text-destructive");
+    /** Textos de error en rojo en cualquier parte de la pagina. */
+    public static final By TEXTO_ERROR = By.cssSelector("p[class*='text-red'], .text-destructive");
+    /** Contenido principal de la pagina (sin el menu lateral). */
+    public static final By MAIN = By.tagName("main");
 
     private static final Pattern CLAVE_SIN_TRADUCIR =
             Pattern.compile("\\b[a-z]+_[a-z_]+\\.[a-z_]+\\b|\\b[a-z]+\\.[a-z]+_[a-z_]+\\b");
 
     private final WebDriver driver;
+
+    // ----- localizadores que se repiten en varias pantallas -----
+
+    /** Opcion de una lista desplegable abierta (role=option) con ese texto exacto. */
+    public static By opcion(String texto) {
+        return By.xpath("//*[@role='option'][normalize-space()='" + texto + "']");
+    }
+
+    /** Opcion de un menu abierto (role=menuitem) con ese texto exacto. */
+    public static By opcionDeMenu(String texto) {
+        return By.xpath("//*[@role='menuitem'][normalize-space()='" + texto + "']");
+    }
+
+    /** Boton con ese texto exacto dentro de la ventana (dialogo) abierta. */
+    public static By botonDelDialogo(String texto) {
+        return By.xpath("//*[@role='dialog'][@data-state='open']//button[normalize-space()='" + texto + "']");
+    }
+
+    /** Elemento de la parte principal cuyo texto contiene el indicado (por ejemplo el nombre de un asesorado). */
+    public static By textoEnMain(String texto) {
+        return By.xpath("//main//*[contains(text(), '" + texto + "')]");
+    }
 
     public Acciones(WebDriver driver) {
         this.driver = driver;
@@ -145,6 +171,11 @@ public class Acciones {
         return texto.toString().trim();
     }
 
+    /** Texto de la parte principal de la pagina, en una sola linea. */
+    public String textoMain() {
+        return texto(MAIN);
+    }
+
     public String textoPagina() {
         return encontrar(By.tagName("body")).getText();
     }
@@ -171,6 +202,19 @@ public class Acciones {
             claves.add(m.group());
         }
         return String.join(" ", claves);
+    }
+
+    /** Hace clic en la opcion de la lista desplegable que ya esta abierta. */
+    public void elegirOpcion(String texto) {
+        clic(opcion(texto));
+    }
+
+    /**
+     * Espera a que el contenido principal crezca (llego un mensaje nuevo, se cargo una lista...).
+     * @param antes largo del texto de main antes de la accion
+     */
+    public boolean esperarQueCrezcaMain(int antes) {
+        return esperarQue("corta", d -> textoMain().length() > antes + 3);
     }
 
     // ----- esperar -----

@@ -10,7 +10,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.openqa.selenium.By;
 
 @Tag("sesion")
 @Modulo(nombre = "Sesion", titulo = "Inicio y cierre de sesión", ruta = "auth")
@@ -71,7 +70,7 @@ class SesionTest extends BaseTest {
                 String aviso = web.esperarAviso();
                 boolean entro = web.url().contains("/dashboard");
                 String errores = String.join(" ", web.mensajeNavegador(LoginPage.EMAIL), web.mensajeNavegador(LoginPage.CLAVE),
-                        aviso, web.texto(By.cssSelector("p[class*='text-red'], .text-destructive"))).trim();
+                        aviso, web.texto(Acciones.TEXTO_ERROR)).trim();
                 verificar("No entra al panel", "se queda en /auth", web.url(), !entro);
                 verificar("Mensaje de error visible", "un texto que explique el error", siVacio(errores, "ningun mensaje"), !errores.isEmpty());
                 break;
@@ -106,7 +105,7 @@ class SesionTest extends BaseTest {
                 login.enviarCodigo();
                 String aviso = web.esperarAviso();
                 String errores = String.join(" ", web.mensajeNavegador(LoginPage.EMAIL), aviso,
-                        web.texto(By.cssSelector("p[class*='text-red'], .text-destructive"))).trim();
+                        web.texto(Acciones.TEXTO_ERROR)).trim();
                 verificar("Mensaje de error visible", "un texto que explique que el correo es invalido", siVacio(errores, "ningun mensaje"), !errores.isEmpty());
                 verificar("No dice que envio el codigo", "sin aviso de codigo enviado", siVacio(aviso, "ningun aviso"), !aviso.toLowerCase().contains("enviado"));
                 break;

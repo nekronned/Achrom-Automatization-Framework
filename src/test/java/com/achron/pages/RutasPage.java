@@ -13,6 +13,9 @@ public class RutasPage {
     private static final By CORREO = By.cssSelector("input[type='email']");
     private static final By CLAVE = By.cssSelector("input[type='password']");
     private static final By NOMBRE_RUTINA = By.cssSelector("main input[name='name']");
+    private static final By ENLACE_INICIO = By.cssSelector("a[href='/']");
+    private static final By TEXTO_ERROR = By.cssSelector("[role='alert'], .text-destructive, p[class*='text-red']");
+    private static final By ERROR_RUTINA = By.cssSelector("main p[class*='destructive'], main p[class*='text-red']");
     private static final By GUARDAR_RUTINA = By.xpath("//main//button[contains(normalize-space(), 'Guardar rutina')]");
 
     private final Acciones web;
@@ -33,6 +36,21 @@ public class RutasPage {
         web.irA(ruta);
         web.esperarQue("respuesta", d -> rutaActual().equals(esperada));
         return rutaActual();
+    }
+
+    /** Enlace "volver al inicio" de la pagina 404. */
+    public void volverAlInicio() {
+        web.clic(ENLACE_INICIO);
+    }
+
+    /** Textos de error en la pantalla de acceso (alerta o texto en rojo). */
+    public String textoDeError() {
+        return web.texto(TEXTO_ERROR);
+    }
+
+    /** Error en rojo del constructor de rutinas. */
+    public String errorDeRutina() {
+        return web.texto(ERROR_RUTINA);
     }
 
     public void entrar(String correo, String clave) {

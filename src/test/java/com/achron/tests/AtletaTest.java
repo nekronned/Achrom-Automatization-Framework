@@ -10,6 +10,7 @@ import com.achron.core.Modulo;
 import com.achron.pages.AsesoradosPage;
 import com.achron.pages.AtletaPage;
 import com.achron.pages.CarteraPage;
+import com.achron.pages.ChatPage;
 import com.achron.pages.LoginPage;
 import com.achron.pages.MenuLateral;
 import com.achron.pages.RegistroPage;
@@ -19,7 +20,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.openqa.selenium.By;
 
 /**
  * El rol atleta (asesorado). Al empezar se crea un coach con nombre unico; el atleta lo registra el primer caso
@@ -42,11 +42,12 @@ class AtletaTest extends BaseTest {
     static void prepararCoach() {
         int corrida = Corrida.numero();
         coach = CuentaDePrueba.crearCoach("coachatl", 11, Configuracion.texto("atleta.coach") + " " + corrida);
-        atleta = Configuracion.texto("atleta.nombre") + " " + corrida;
-        String[] partes = Configuracion.texto("email").split("@");
-        email = partes[0] + "atleta" + corrida + "@" + partes[1];
-        nit = String.valueOf(Long.parseLong(Configuracion.texto("nit")) + corrida * 100L + 12);
-        clave = Configuracion.texto("contrasena");
+        // solo los datos: la cuenta la crea el caso ATL-01 con el formulario de registro
+        CuentaDePrueba cuentaAtleta = CuentaDePrueba.datos("atleta", 12, Configuracion.texto("atleta.nombre") + " " + corrida);
+        atleta = cuentaAtleta.nombre;
+        email = cuentaAtleta.email;
+        nit = cuentaAtleta.nit;
+        clave = cuentaAtleta.clave;
         mensajeAtleta = Configuracion.texto("atleta.mensaje.atleta") + " " + corrida;
     }
 
@@ -191,7 +192,7 @@ class AtletaTest extends BaseTest {
             case "pesoSoloCoach": {
                 String seccion = pagina.seccion("Peso actual", 90);
                 boolean aviso = seccion.contains("Solo tu coach puede actualizar este valor");
-                boolean editable = web.existe(By.xpath("//main//*[normalize-space()='Peso actual']/following::input[1][ancestor::*[contains(.,'Solo tu coach')]]"));
+                boolean editable = pagina.pesoEditable();
                 verificar("Dice que solo el coach lo cambia", "'Solo tu coach puede actualizar este valor'", siVacio(seccion, "sin seccion"), aviso);
                 verificar("No hay un campo para cambiarlo", "sin campo editable", editable ? "hay un campo" : "sin campo", !editable);
                 break;
@@ -290,7 +291,7 @@ class AtletaTest extends BaseTest {
                 pagina.escribirPerfil(campo, nuevo);
                 pagina.guardarPerfil();
                 String aviso = web.esperarAviso();
-                String navegador = web.mensajeNavegador(By.id(campo));
+                String navegador = pagina.mensajeNavegador(campo);
                 web.recargar();
                 pagina.abrirPerfil();
                 String despues = pagina.valorPerfil(campo);
@@ -313,7 +314,7 @@ class AtletaTest extends BaseTest {
                 pagina.escribirPerfil("confirmPassword", accion.equals("claveDistinta") ? clave : valor);
                 pagina.actualizarClave();
                 String aviso = web.esperarAviso();
-                String navegador = (web.mensajeNavegador(By.id("newPassword")) + " " + web.mensajeNavegador(By.id("confirmPassword"))).trim();
+                String navegador = (pagina.mensajeNavegador("newPassword") + " " + pagina.mensajeNavegador("confirmPassword")).trim();
                 boolean rechazo = !aviso.isEmpty() && !aviso.toLowerCase().contains("actualizada") && !aviso.toLowerCase().contains("éxito") || !navegador.isEmpty();
                 verificar("No cambia la contrasena", "un mensaje de error y la contrasena sigue igual", siVacio((aviso + " " + navegador).trim(), "ningun mensaje"), rechazo);
                 // la contrasena de siempre sigue funcionando
@@ -357,7 +358,7 @@ class AtletaTest extends BaseTest {
                 }
                 pagina.enviarPago();
                 boolean registrado = web.esperarTexto("PAGO REGISTRADO");
-                String navegador = web.mensajeNavegador(By.id("amount"));
+                String navegador = pagina.mensajeNavegador("amount");
                 verificar("No registra un pago de 0", "no registra y pide un monto valido", registrado ? "PAGO REGISTRADO" : siVacio(navegador, "no registro"), !registrado);
                 break;
             }
@@ -401,8 +402,8 @@ class AtletaTest extends BaseTest {
             case "chatCoachRecibe":
             case "chatRespuesta": {
                 new LoginPage(web).iniciarSesion(coach.email, coach.clave);
-                web.irA("chat");
-                web.clic(By.xpath("//main//*[contains(text(), '" + atleta + "')]"));
+                ChatPage chat = new ChatPage(web);
+                chat.abrirConversacionCon(atleta);
                 boolean visto = web.esperarTexto(mensajeAtleta);
                 if (accion.equals("chatCoachRecibe")) {
                     verificar("El coach ve el mensaje", mensajeAtleta, visto ? "aparece" : "no aparece", visto);
@@ -410,9 +411,7 @@ class AtletaTest extends BaseTest {
                 }
                 String respuesta = valor + " " + Corrida.numero();
                 caso.dato("respuesta '" + respuesta + "'");
-                web.escribir(AtletaPage.MENSAJE, respuesta);
-                web.clic(AtletaPage.ENVIAR_MENSAJE);
-                web.esperarTexto(respuesta);
+                chat.enviarMensaje(respuesta);
                 pagina.salir();
                 pagina.iniciarSesion(email, clave);
                 pagina.abrirChat();
@@ -422,17 +421,10 @@ class AtletaTest extends BaseTest {
             }
 
             case "chatVacioNoEnvia": {
-                pagina.abrirChat();
+                ChatPage chat = pagina.abrirChat();
                 web.esperarTexto(mensajeAtleta);
-                int antes = web.texto(By.tagName("main")).length();
-                web.escribir(AtletaPage.MENSAJE, "   ");
-                if (!web.encontrar(AtletaPage.ENVIAR_MENSAJE).isEnabled()) {
-                    verificar("No envia un mensaje vacio", "no se puede enviar", "boton de enviar deshabilitado", true);
-                    break;
-                }
-                web.clic(AtletaPage.ENVIAR_MENSAJE);
-                boolean cambio = web.esperarQue("corta", d -> web.texto(By.tagName("main")).length() > antes + 3);
-                verificar("No envia un mensaje vacio", "la conversacion no cambia", cambio ? "aparecio un mensaje nuevo" : "no cambio", !cambio);
+                String resultado = chat.intentarMensajeVacio();
+                verificar("No envia un mensaje vacio", "no se puede enviar o la conversacion no cambia", resultado, !resultado.equals("aparecio un mensaje nuevo"));
                 break;
             }
 
@@ -471,7 +463,7 @@ class AtletaTest extends BaseTest {
                 web.esperarAviso();
                 pagina.salir();
                 pagina.iniciarSesion(email, clave);
-                web.clic(By.xpath("(//main//*[normalize-space()='Metodologías'])[last()]"));
+                pagina.abrirMetodologias();
                 boolean ve = web.esperarTexto(valor);
                 verificar("La metodologia aparece en su panel", valor, ve ? "aparece" : "no aparece", ve);
                 break;
@@ -505,24 +497,18 @@ class AtletaTest extends BaseTest {
             }
 
             case "sesionConfirmar": {
-                By confirmar = By.xpath("(//main//*[contains(normalize-space(text()), 'Haz clic para confirmar')])[1]");
-                web.clic(confirmar);
-                // si el clic abre una ventana, se confirma ahi
-                String ventana = web.aparece(Acciones.DIALOGO) ? web.texto(Acciones.DIALOGO) : "";
-                By si = By.xpath("(//*[@role='dialog'][@data-state='open']//button[contains(translate(normalize-space(), 'CONFIRMAR', 'confirmar'), 'confirmar')])[1]");
-                if (!ventana.isEmpty() && web.existe(si)) web.clic(si);
+                String ventana = pagina.confirmarSesion();
                 String aviso = web.esperarAviso();
                 web.recargar();
                 web.esperarTexto("Resumen de progreso");
-                boolean confirmada = web.esperarQue("respuesta", d -> pagina.seccion("Próximas sesiones", 200).contains(coach.nombre) && !web.existe(confirmar));
+                boolean confirmada = web.esperarQue("respuesta", d -> pagina.seccion("Próximas sesiones", 200).contains(coach.nombre) && !pagina.haySesionPorConfirmar());
                 verificar("La sesion queda confirmada", "ya no pide confirmar (tampoco al recargar)", "ventana: " + siVacio(ventana, "ninguna") + " | aviso: " + siVacio(aviso, "ninguno") + " | " + pagina.seccion("Próximas sesiones", 110), confirmada);
                 break;
             }
 
             case "objetivo": {
                 pagina.abrirPerfil();
-                web.clic(By.xpath("(//main//*[@role='combobox'])[1]"));
-                web.clic(By.xpath("//*[@role='option'][normalize-space()='" + valor + "']"));
+                pagina.elegirObjetivo(valor);
                 pagina.guardarPerfil();
                 String aviso = web.esperarAviso();
                 pagina.abrirPanel();
@@ -543,11 +529,11 @@ class AtletaTest extends BaseTest {
 
             case "fotoPerfil": {
                 pagina.abrirPerfil();
-                web.subirArchivo(By.id("avatar-upload"), ArchivosDePrueba.imagenPng());
+                pagina.subirFotoDePerfil(ArchivosDePrueba.imagenPng());
                 String aviso = web.esperarAviso();
                 web.recargar();
                 pagina.abrirPerfil();
-                boolean foto = web.esperarQue("respuesta", d -> web.existe(By.cssSelector("main img")));
+                boolean foto = pagina.tieneFotoDePerfil();
                 verificar("La foto queda en el perfil despues de recargar", "una imagen en el perfil", (foto ? "aparece" : "no aparece") + " | aviso: " + siVacio(aviso, "ninguno"), foto);
                 break;
             }

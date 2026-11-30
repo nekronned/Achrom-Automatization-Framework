@@ -13,8 +13,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebElement;
 
 /** Asesorados, Cartera, Coaches, Objetivos, Chat, Asistente IA y Precios. */
 @Tag("secciones")
@@ -75,7 +73,7 @@ class SeccionesTest extends BaseTest {
                 break;
 
             case "sinClaves":
-                web.esperarQue("corta", d -> !web.texto(By.tagName("main")).isBlank());
+                web.esperarQue("corta", d -> !web.textoMain().isBlank());
                 verificarSinClaves();
                 break;
 
@@ -93,7 +91,7 @@ class SeccionesTest extends BaseTest {
                 caso.dato(caso.dato() + ", busqueda = '" + busqueda + "'");
                 seccion.buscar(busqueda);
                 web.esperarQue("corta", d -> seccion.filasTabla() <= 1);
-                String tabla = web.texto(By.cssSelector("main table"));
+                String tabla = seccion.textoTabla();
                 verificar("No muestra movimientos", "ningun movimiento en la tabla", siVacio(tabla, "tabla vacia"), !tabla.matches(".*\\d{4}-\\d{2}-\\d{2}.*"));
                 verificarSinClaves();
                 break;
@@ -136,12 +134,12 @@ class SeccionesTest extends BaseTest {
                 if (accion.equals("verPerfilCoach")) {
                     verificar("Abre el perfil del coach", "url /profile/<id> con 'Perfil de ...'", web.url(), abrio);
                 } else if (accion.equals("soloLectura")) {
-                    long editables = web.todos(By.cssSelector("main input:not([type='file']), main textarea")).stream().filter(WebElement::isEnabled).count();
-                    boolean botonGuardar = web.existe(By.xpath("//main//button[starts-with(normalize-space(), 'Guardar')]"));
+                    long editables = seccion.camposEditables();
+                    boolean botonGuardar = seccion.hayBotonGuardar();
                     verificar("Campos bloqueados", "0 campos editables", editables + " campos editables", abrio && editables == 0);
                     verificar("Sin botones de guardar", "ningun boton 'Guardar'", botonGuardar ? "hay botones de guardar" : "ninguno", abrio && !botonGuardar);
                 } else {
-                    String telefono = web.existe(By.id("phone")) ? web.valor(By.id("phone")) : "";
+                    String telefono = seccion.telefono();
                     boolean seccionBancaria = web.textoPagina().contains("Configuración de recaudo");
                     verificar("Telefono de otro coach oculto", "no se muestra", siVacio(telefono, "no se muestra"), abrio && telefono.isBlank());
                     verificar("Datos bancarios de otro coach ocultos", "sin la seccion de recaudo y pagos", seccionBancaria ? "se muestra la seccion de recaudo" : "no se muestra",
@@ -162,7 +160,7 @@ class SeccionesTest extends BaseTest {
                 String urlAntes = web.url();
                 double scrollAntes = seccion.scrollVertical();
                 if (accion.equals("abrirGuia")) {
-                    web.clic(By.xpath("//main//*[normalize-space(text())='" + valor + "']"));
+                    seccion.clicEnTexto(valor);
                 } else {
                     seccion.boton(valor);
                 }

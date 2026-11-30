@@ -1,5 +1,6 @@
 package com.achron.tests;
 
+import com.achron.core.Acciones;
 import com.achron.core.BaseTest;
 import com.achron.core.CuentaDePrueba;
 import com.achron.core.Modulo;
@@ -10,7 +11,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.openqa.selenium.By;
 import org.openqa.selenium.Dimension;
 
 @Tag("panel")
@@ -163,9 +163,8 @@ class PanelTest extends BaseTest {
 
             case "idiomaMenu": {
                 menu.cambiarIdioma(objetivo);
-                By enlaceCartera = By.cssSelector("a[href='/wallet']");
-                boolean traducido = web.esperarQue("corta", d -> !web.texto(enlaceCartera).contains("Cartera") && !web.texto(enlaceCartera).isBlank());
-                verificar("El menu cambia de idioma", "'Cartera' traducido", siVacio(web.texto(enlaceCartera), "sin texto"), traducido);
+                boolean traducido = web.esperarQue("corta", d -> !menu.textoEnlaceCartera().contains("Cartera") && !menu.textoEnlaceCartera().isBlank());
+                verificar("El menu cambia de idioma", "'Cartera' traducido", siVacio(menu.textoEnlaceCartera(), "sin texto"), traducido);
                 verificarSinClaves();
                 break;
             }
@@ -173,11 +172,10 @@ class PanelTest extends BaseTest {
             case "menuMovil": {
                 driver.manage().window().setSize(new Dimension(400, 850));
                 web.recargar();
-                web.encontrar(By.tagName("main"));
-                By enlaceCartera = By.cssSelector("a[href='/wallet']");
-                boolean ocultoAntes = web.todos(enlaceCartera).stream().noneMatch(e -> e.isDisplayed());
+                web.encontrar(Acciones.MAIN);
+                boolean ocultoAntes = !menu.seVe();
                 menu.abrirMenuMovil();
-                boolean visibleDespues = web.aparece(enlaceCartera);
+                boolean visibleDespues = web.aparece(MenuLateral.ENLACE_CARTERA);
                 verificar("En celular el menu empieza cerrado", "enlaces ocultos", ocultoAntes ? "ocultos" : "visibles", ocultoAntes);
                 verificar("El boton de menu lo abre", "enlace 'Cartera' visible", visibleDespues ? "visible" : "no visible", visibleDespues);
                 break;

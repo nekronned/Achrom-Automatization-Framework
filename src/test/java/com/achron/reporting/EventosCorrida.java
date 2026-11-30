@@ -9,6 +9,7 @@ import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.platform.launcher.TestExecutionListener;
 import org.junit.platform.launcher.TestPlan;
@@ -34,7 +35,7 @@ public class EventosCorrida implements TestExecutionListener {
     public void testPlanExecutionFinished(TestPlan plan) {
         Logger log = Log.get();
         long segundos = Duration.between(Corrida.inicio(), LocalDateTime.now()).getSeconds();
-        List<Caso> todos = ResultadosCorrida.todos().values().stream().flatMap(List::stream).collect(java.util.stream.Collectors.toList());
+        List<Caso> todos = ResultadosCorrida.todos().values().stream().flatMap(List::stream).collect(Collectors.toList());
         if (todos.isEmpty()) {
             log.info("fin de la corrida {} | no se ejecuto ningun caso", Corrida.id());
             return;

@@ -8,12 +8,12 @@ import com.achron.core.Modulo;
 import com.achron.pages.AtletaPage;
 import com.achron.pages.BibliotecaPage;
 import com.achron.pages.LoginPage;
+import com.achron.pages.MenuLateral;
 import com.achron.pages.RutasPage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.openqa.selenium.By;
 
 /**
  * Las rutas del sitio: cuales piden sesion, cuales son de cada rol, los accesos /login y /client-login,
@@ -88,7 +88,7 @@ class RutasTest extends BaseTest {
             case "sinMenu": {
                 web.irA(ruta);
                 web.esperarTexto("Planes diseñados para ti");
-                boolean menu = web.todos(By.cssSelector("a[href='/wallet']")).stream().anyMatch(e -> e.isDisplayed());
+                boolean menu = new MenuLateral(web).seVe();
                 verificar("Sin sesion no se ve el menu del coach", "sin menu (Cartera, Asesorados...)", menu ? "muestra el menu" : "sin menu", !menu);
                 break;
             }
@@ -97,7 +97,7 @@ class RutasTest extends BaseTest {
                 web.irA(ruta);
                 boolean avisa = web.esperarTexto("404");
                 verificar("Avisa que no existe", "404", avisa ? "404" : "no avisa", avisa);
-                web.clic(By.cssSelector("a[href='/']"));
+                rutas.volverAlInicio();
                 boolean volvio = web.esperarQue("respuesta", d -> rutas.rutaActual().equals(esperado));
                 verificar("El enlace vuelve al inicio", esperado, rutas.rutaActual(), volvio);
                 break;
@@ -123,7 +123,7 @@ class RutasTest extends BaseTest {
                 web.irA(ruta);
                 rutas.entrar(quien.equals("COACH") ? coach.email : atleta.email, Configuracion.texto("sesion.contrasena.incorrecta"));
                 String aviso = rutas.avisoDeAcceso();
-                String texto = web.texto(By.cssSelector("[role='alert'], .text-destructive, p[class*='text-red']"));
+                String texto = rutas.textoDeError();
                 verificar("No entra", "sigue en /" + ruta, rutas.rutaActual(), rutas.rutaActual().equals("/" + ruta));
                 verificar("Dice que los datos no son correctos", "un mensaje de error", siVacio((aviso + " " + texto).trim(), "ningun mensaje"), !(aviso + texto).isBlank());
                 break;
@@ -155,7 +155,7 @@ class RutasTest extends BaseTest {
                 }
                 rutas.guardarRutina();
                 String aviso = web.esperarAviso();
-                String error = web.texto(By.cssSelector("main p[class*='destructive'], main p[class*='text-red']"));
+                String error = rutas.errorDeRutina();
                 verificar("No crea la rutina y pide el nombre", "un mensaje que pida el nombre", siVacio((aviso + " " + error).trim(), "ningun mensaje"),
                         !error.isBlank() || aviso.toLowerCase().contains("error") || aviso.toLowerCase().contains("nombre"));
                 break;

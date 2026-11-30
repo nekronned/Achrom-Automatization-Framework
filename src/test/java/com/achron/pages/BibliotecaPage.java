@@ -64,12 +64,12 @@ public class BibliotecaPage {
             case "Bloque": texto = "Crear bloque"; break;
             default: texto = "Guardar rutina maestra";
         }
-        return By.xpath("//*[@role='dialog'][@data-state='open']//button[normalize-space()='" + texto + "']");
+        return Acciones.botonDelDialogo(texto);
     }
 
     /** La rutina pide al menos un bloque de estructura antes de guardar. */
     public void agregarBloqueDeEstructura() {
-        web.clic(By.xpath("//*[@role='dialog'][@data-state='open']//button[normalize-space()='Agregar bloque']"));
+        web.clic(Acciones.botonDelDialogo("Agregar bloque"));
     }
 
     /** En el bloque de la rutina: abre "Importar movimiento" y elige el ejercicio. */

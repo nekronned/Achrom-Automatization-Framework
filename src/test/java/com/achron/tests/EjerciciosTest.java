@@ -15,7 +15,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 
 /**
@@ -72,8 +71,8 @@ class EjerciciosTest extends BaseTest {
                 verificar("Abre la seccion", "url con /exercises", web.url(), web.url().contains("/exercises"));
                 verificar("Titulo de la pagina", "Biblioteca de entrenamiento", pagina.contains("Biblioteca de entrenamiento") ? "aparece" : "no aparece",
                         pagina.contains("Biblioteca de entrenamiento"));
-                verificar("Boton Crear Ejercicio", "visible", web.existe(By.xpath("//button[normalize-space()='Crear Ejercicio']")) ? "visible" : "no visible",
-                        web.existe(By.xpath("//button[normalize-space()='Crear Ejercicio']")));
+                boolean crear = ejercicios.hayBotonCrear();
+                verificar("Boton Crear Ejercicio", "visible", crear ? "visible" : "no visible", crear);
                 verificar("Buscador", "visible", web.existe(EjerciciosPage.BUSCADOR) ? "visible" : "no visible", web.existe(EjerciciosPage.BUSCADOR));
                 break;
             }
@@ -141,11 +140,11 @@ class EjerciciosTest extends BaseTest {
                 int antes = ejercicios.cuantosSeLlaman(nombreUsado);
                 ejercicios.abrirCrear();
                 ejercicios.llenarCreacion(nombreValido, musculo, equipo);
-                web.escribir(By.id(campo), valor);
+                ejercicios.escribirCampo(campo, valor);
                 ejercicios.botonDelDialogo("Guardar Ejercicio");
                 String aviso = web.esperarAviso();
                 boolean creado = aviso.contains("Ejercicio creado");
-                String errores = String.join(" ", web.mensajeNavegador(By.id(campo)), web.texto(Acciones.ERRORES_DIALOGO), creado ? "" : aviso).trim();
+                String errores = String.join(" ", ejercicios.mensajeNavegador(campo), web.texto(Acciones.ERRORES_DIALOGO), creado ? "" : aviso).trim();
                 verificar("No se crea", "sin aviso 'Ejercicio creado'", siVacio(aviso, "ningun aviso"), !creado);
                 verificar("Mensaje de error visible", "un texto que explique el error", siVacio(errores, "ningun mensaje"), !errores.isBlank());
                 ejercicios.recargar();
@@ -186,8 +185,8 @@ class EjerciciosTest extends BaseTest {
                 String video = Configuracion.texto("ejercicio.video");
                 caso.dato(ejercicioCreado + ": descripcion = '" + valor + "', video = '" + video + "'");
                 ejercicios.abrirEditar(ejercicioCreado);
-                web.escribir(By.id("edit-description"), valor);
-                web.escribir(By.id("edit-video"), video);
+                ejercicios.escribirCampo("edit-description", valor);
+                ejercicios.escribirCampo("edit-video", video);
                 ejercicios.guardarEdicion();
                 String aviso = web.esperarAviso();
                 verificar("Mensaje de guardado", "un aviso de confirmacion", siVacio(aviso, "ningun aviso"), !aviso.isEmpty());
@@ -196,8 +195,8 @@ class EjerciciosTest extends BaseTest {
                 String tarjeta = ejercicios.tarjeta(ejercicioCreado).getText();
                 verificar("La tarjeta muestra la descripcion", valor, tarjeta.contains(valor) ? valor : tarjeta.replace("\n", " | "), tarjeta.contains(valor));
                 ejercicios.abrirEditar(ejercicioCreado);
-                String descripcionGuardada = web.valor(By.id("edit-description"));
-                String videoGuardado = web.valor(By.id("edit-video"));
+                String descripcionGuardada = ejercicios.valorCampo("edit-description");
+                String videoGuardado = ejercicios.valorCampo("edit-video");
                 verificar("Descripcion guardada", valor, descripcionGuardada, descripcionGuardada.equals(valor));
                 verificar("Video guardado", video, videoGuardado, videoGuardado.equals(video));
                 break;
@@ -216,16 +215,16 @@ class EjerciciosTest extends BaseTest {
                 requiereEjercicioCreado();
                 caso.dato(ejercicioCreado + ": " + campo + " = '" + valor + "'");
                 ejercicios.abrirEditar(ejercicioCreado);
-                String antes = web.valor(By.id(campo));
-                web.escribir(By.id(campo), valor);
+                String antes = ejercicios.valorCampo(campo);
+                ejercicios.escribirCampo(campo, valor);
                 ejercicios.guardarEdicion();
                 String aviso = web.esperarAviso();
-                String errores = (web.mensajeNavegador(By.id(campo)) + " " + web.texto(Acciones.ERRORES_DIALOGO)).trim();
+                String errores = (ejercicios.mensajeNavegador(campo) + " " + web.texto(Acciones.ERRORES_DIALOGO)).trim();
                 verificar("No se guarda", "sin aviso de guardado", siVacio(aviso, "ningun aviso"), aviso.isEmpty());
                 verificar("Mensaje de error visible", "un texto que explique el error", siVacio(errores, "ningun mensaje"), !errores.isBlank());
                 ejercicios.recargar();
                 ejercicios.abrirEditar(ejercicioCreado);
-                String guardado = web.valor(By.id(campo));
+                String guardado = ejercicios.valorCampo(campo);
                 verificar("No guarda el dato invalido", "'" + antes + "' (el valor anterior)", "'" + guardado + "'", !guardado.equals(valor));
                 break;
             }

@@ -1,6 +1,7 @@
 package com.achron.pages;
 
 import com.achron.core.Acciones;
+import com.achron.reporting.Log;
 import java.nio.file.Path;
 import java.util.List;
 import org.openqa.selenium.By;
@@ -50,6 +51,26 @@ public class PerfilPage {
         web.encontrar(By.id(campo));
     }
 
+    /** true si el correo no se puede editar (deshabilitado o solo lectura). */
+    public boolean emailBloqueado() {
+        return !web.encontrar(EMAIL).isEnabled() || web.encontrar(EMAIL).getAttribute("readonly") != null;
+    }
+
+    /** Mensaje de validacion del navegador en el campo ("" si no hay). */
+    public String mensajeNavegador(String campo) {
+        return web.mensajeNavegador(By.id(campo));
+    }
+
+    /** Texto "N caracteres restantes" de los campos largos. */
+    public String contadorDeCaracteres() {
+        return web.texto(By.xpath("//*[contains(text(), 'caracteres restantes')]"));
+    }
+
+    /** true si se ve un campo de contraseña en la pagina. */
+    public boolean hayCampoDeClave() {
+        return web.existe(By.cssSelector("input[type='password']"));
+    }
+
     public void escribir(String campo, String valor) {
         web.escribir(By.id(campo), valor);
     }
@@ -93,11 +114,11 @@ public class PerfilPage {
     private void elegir(int n, String texto) {
         By lista = By.xpath("(//main//*[@role='combobox'])[" + n + "]");
         web.clic(lista);
-        if (!web.aparece(opcion(texto))) {
-            com.achron.reporting.Log.get().warn("la lista {} del perfil no mostro '{}'; se abre otra vez", n, texto);
+        if (!web.aparece(Acciones.opcion(texto))) {
+            Log.get().warn("la lista {} del perfil no mostro '{}'; se abre otra vez", n, texto);
             web.clic(lista);
         }
-        web.clic(opcion(texto));
+        web.elegirOpcion(texto);
     }
 
     public void guardarBanco() {
@@ -130,9 +151,5 @@ public class PerfilPage {
 
     public void cerrarSesion() {
         web.clic(CERRAR_SESION);
-    }
-
-    private static By opcion(String texto) {
-        return By.xpath("//*[@role='option'][normalize-space()='" + texto + "']");
     }
 }

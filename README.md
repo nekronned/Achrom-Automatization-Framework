@@ -4,6 +4,36 @@ Pruebas automáticas del sitio de Achron (el software de gym para coaches) con S
 
 Este documento explica qué hace cada parte y por qué está así, para leerlo con calma y entender el código.
 
+### Arranque rápido (5 minutos)
+
+```
+java -version          # 11 o más nuevo
+mvn -v                 # 3.9 o más nuevo
+mvn test-compile       # baja las librerías y revisa que todo compile
+mvn test -Dgroups=sesion   # corre el módulo más corto (unos 70 s) para ver que todo funciona
+```
+
+Al terminar, abre `reportes de cada modulo/Sesion/` y vas a ver el Word con cada caso, su captura y el resultado.
+
+### Estado actual (corridas C139 y C140, 25 de noviembre de 2026)
+
+| Módulo | Casos | Pasan | Fallan |
+| --- | --- | --- | --- |
+| Registro | 14 | 8 | 6 |
+| Sesión | 12 | 12 | 0 |
+| Página pública | 17 | 10 | 7 |
+| Panel | 27 | 22 | 5 |
+| Perfil | 28 | 16 | 12 |
+| Ejercicios | 18 | 14 | 4 |
+| Biblioteca | 17 | 16 | 1 |
+| Secciones | 27 | 22 | 5 |
+| Asesorados | 32 | 29 | 3 |
+| Atleta | 51 | 41 | 10 |
+| Rutas | 35 | 31 | 4 |
+| **Total** | **278** | **221** | **57** |
+
+Los 57 que fallan son **hallazgos del sitio** (el sitio no hace lo esperado), no errores de la automatización: ninguno quedó como ERROR. El detalle está en `Hallazgos_2026-11-25.txt`.
+
 ---
 
 ## 1. Qué problema resuelve
@@ -66,14 +96,18 @@ AutomatizacionAchrom
 │   ├── core
 │   │   ├── BaseTest.java         base de todas las pruebas: abre y cierra el navegador
 │   │   ├── DriverFactory.java    crea Chrome o Edge según la configuración
-│   │   ├── Acciones.java         clic, escribir, leer y esperar (esperas explícitas)
-│   │   ├── CuentaDePrueba.java   crea las cuentas de prueba (coach y atletas) por clase
+│   │   ├── Acciones.java         clic, escribir, leer y esperar (esperas explícitas) y los
+│   │   │                         localizadores que se repiten (opción de lista, botón de ventana...)
+│   │   ├── CuentaDePrueba.java   arma los datos de una cuenta y la crea (coach o atleta)
 │   │   ├── ArchivosDePrueba.java imagen y archivo de texto para subir
 │   │   └── Modulo.java           anotación con el nombre y el título del módulo
 │   ├── pages                     Page Objects: localizadores y acciones de cada pantalla
 │   │   ├── LoginPage, RegistroPage, MenuLateral, PanelPage, PerfilPage,
-│   │   ├── EjerciciosPage, BibliotecaPage, InicioPublicoPage, SeccionesPage,
-│   │   └── AtletaPage, AsesoradosPage, CarteraPage   (atleta y coach con asesorados)
+│   │   ├── EjerciciosPage, BibliotecaPage, InicioPublicoPage, SeccionesPage, RutasPage,
+│   │   ├── AtletaPage, AsesoradosPage, CarteraPage   (atleta y coach con asesorados)
+│   │   └── ChatPage              el chat coach-atleta; lo usan AsesoradosTest y AtletaTest
+│   ├── herramientas
+│   │   └── AbrirCuentaCoach.java crea un coach y deja Chrome abierto en su perfil (revisión a mano)
 │   ├── reporting                 todo lo que se genera después de probar
 │   │   ├── Caso.java             un caso ejecutado: comprobaciones, captura y resultado
 │   │   ├── SeguimientoCasos.java extensión JUnit: log, captura, Allure, reportes al final
@@ -97,15 +131,23 @@ AutomatizacionAchrom
 │   ├── plantilla_reporte.docx    estilos de los reportes Word
 │   └── META-INF/services/...     registra EventosCorrida en JUnit
 └── reportes de cada modulo       (se crea al correr; no se sube a git)
-    ├── <Modulo>/Reporte_<Modulo>_<corrida>.docx
-    ├── Reporte_Consolidado_<corrida>.docx
-    ├── Hallazgos_<fecha>.txt
-    ├── Informe_<fecha>.txt
-    ├── historial_corridas.csv
-    └── logs/ejecucion_<corrida>.log
+    ├── <Modulo>/                 SOLO el reporte de la última corrida de cada módulo
+    ├── Reporte_Consolidado_<corrida>.docx   el de la última corrida
+    ├── Hallazgos_<fecha>.txt     el del último día (la próxima corrida lo usa para marcar Nuevo / Ya reportado)
+    ├── Informe_<fecha>.txt       el del último día
+    ├── historial_corridas.csv    todas las corridas (no se mueve)
+    ├── logs/                     el log de la última corrida
+    ├── entregables/
+    │   ├── Entregables_Automatizacion_Achron.xlsx   EL Excel del proyecto (sección 15)
+    │   └── Achron_Framework_v2.3.zip                 la última versión entregada
+    └── historico/                todo lo anterior, en el mismo orden:
+        ├── <Modulo>/  logs/  consolidados/  hallazgos-e-informes/
+        └── excel/  entregables/  (versiones viejas del Excel y del zip)
 ```
 
 La regla es simple: **las pruebas dicen qué revisar, las páginas saben dónde está cada cosa y `core` sabe cómo tocar el navegador.**
+
+Esa regla se cumple al 100 %: en `tests` no hay ni un `By.` (localizador). Si una prueba necesita algo nuevo de la pantalla, primero se agrega un método en la página y la prueba lo llama.
 
 ---
 
@@ -113,6 +155,18 @@ La regla es simple: **las pruebas dicen qué revisar, las páginas saben dónde 
 
 ### Page Object Model
 Cada pantalla del sitio tiene una clase en `pages` con sus localizadores (cómo encontrar un botón o un campo) y sus acciones (`iniciarSesion`, `abrirCrear`, `guardarBanco`...). Las pruebas no tienen ni un localizador: llaman a la página. Si el sitio cambia un botón, se corrige en un solo lugar. Las páginas no hacen comprobaciones; eso lo decide la prueba.
+
+Lo que se repite en muchas pantallas vive una sola vez en `Acciones`:
+
+| Ayuda | Para qué |
+| --- | --- |
+| `Acciones.opcion("Brazos")` / `web.elegirOpcion("Brazos")` | La opción de una lista desplegable abierta |
+| `Acciones.opcionDeMenu("Ver perfil completo")` | La opción de un menú (los tres puntos de una fila) |
+| `Acciones.botonDelDialogo("Guardar")` | Un botón dentro de la ventana abierta |
+| `Acciones.textoEnMain("Atleta Auto A")` | Algo de la parte principal que contiene ese texto |
+| `Acciones.MAIN`, `web.textoMain()` | La parte principal de la página (sin el menú) |
+| `Acciones.TEXTO_ERROR`, `ERRORES_DIALOGO` | Textos de error en rojo |
+| `web.esperarQueCrezcaMain(antes)` | Esperar a que aparezca algo nuevo (un mensaje, una fila) |
 
 ### BaseTest y el ciclo de vida de JUnit
 JUnit ejecuta, en este orden:
@@ -232,7 +286,7 @@ Si el sitio está lento, basta con subir los tiempos: `mvn test -Despera.respues
 | Con Edge | `mvn test -Dnavegador=edge` |
 | Ver Allure | `mvn allure:serve` (abre el navegador con el reporte) |
 | Generar Allure en carpeta | `mvn allure:report` → `target/site/allure-maven-plugin/index.html` |
-| Abrir una cuenta para revisar a mano | `mvn test-compile exec:java` (crea un coach nuevo y deja Chrome abierto en su perfil; imprime el correo; no cuenta como corrida) |
+| Abrir una cuenta para revisar a mano | `mvn test-compile exec:java` (crea un coach nuevo y deja Chrome abierto en su perfil; imprime el correo y el NIT. No genera reportes, pero sí suma 1 al contador de `lee_me.txt`, porque el correo lleva ese número para no repetirse) |
 
 Un caso fallado no detiene la corrida (`testFailureIgnore` en el `pom.xml`), así siempre salen todos los reportes. Maven igual imprime al final qué casos fallaron.
 
@@ -311,9 +365,28 @@ Los umbrales están en la hoja Supuestos:
 2. Crear `XxxTest` en `tests`, con:
    - que extienda `BaseTest`;
    - `@Tag("xxx")` y `@Modulo(nombre = "Xxx", titulo = "...")`;
-   - en `@BeforeAll`, `CuentaDePrueba.crearCoach("xxx", <número libre>)` si necesita sesión;
+   - en `@BeforeAll`, `CuentaDePrueba.crearCoach("xxx", <desfase libre>)` si necesita sesión (ver la tabla de abajo);
    - la tabla `@CsvSource` con los IDs del módulo (`XXX-01`...).
 3. Los reportes, hallazgos, historial, log y Allure salen solos gracias a `BaseTest`.
+
+**Desfase del NIT de cada cuenta.** El NIT de una cuenta es `nit + corrida × 100 + desfase`, así ninguna cuenta repite NIT dentro de una corrida ni entre corridas. Cada cuenta usa su propio desfase:
+
+| Desfase | Cuenta |
+| --- | --- |
+| 1 | Sesión |
+| 2 | Panel |
+| 3 | Perfil |
+| 4 | Ejercicios |
+| 5 | Biblioteca |
+| 6 | Secciones |
+| 7 | Coach de Asesorados |
+| 8, 9, 10 | Atletas A, B y C de Asesorados |
+| 11 | Coach de Atleta |
+| 12 | El atleta de AtletaTest (lo registra ATL-01) |
+| 13, 14 | Coach y atleta de Rutas |
+| 99 | `AbrirCuentaCoach` (revisión a mano) |
+
+El siguiente libre es **15**. Si solo se necesitan los datos de una cuenta sin crearla (porque la crea un caso, como ATL-01), se usa `CuentaDePrueba.datos(sufijo, desfase, nombre)`.
 
 ---
 
@@ -356,7 +429,30 @@ Los umbrales están en la hoja Supuestos:
 
 ---
 
-## 15. Glosario
+## 15. Procesos manuales y recordatorios (el Excel)
+
+La automatización de pruebas es la primera pieza. La siguiente es quitarle trabajo repetitivo al coach. Para eso hay **un solo Excel**: `reportes de cada modulo/entregables/Entregables_Automatizacion_Achron.xlsx`.
+
+| Hoja | Qué tiene |
+| --- | --- |
+| Resumen | Los números principales y cómo va cada entregable. |
+| Inventario | Los procesos manuales de las pruebas, con tiempos, prioridad y si ya están automatizados. |
+| Funciones del coach | Lo que el coach hace a mano en Achrom (CO-01 a CO-15), con los recordatorios. Las columnas L a P marcan los **más recurrentes** (veces al mes ≥ `Supuestos!B11`, por defecto 20) y los **más propensos a error**. La marca ★ es para los que cumplen las dos: esos van primero. |
+| Supuestos | Los valores que se pueden cambiar (días hábiles, umbrales). |
+| Datos medidos, Suite de pruebas, Monitoreo, Cobertura, KPIs | Resultados de las corridas, alertas y cómo se mide el ahorro. |
+
+Los recordatorios que salen de lo que el sitio ya tiene (se ve en las páginas y en las pruebas):
+
+- **Mensualidad por vencer y vencida (CO-01, CO-02):** salen de *Control de Mensualidades*. Ojo: hoy esa sección no muestra al asesorado al día (ASE-17 falla), así que primero hay que arreglar eso.
+- **Cargo a tarjeta (CO-13):** Achron **no cobra tarjetas**; el pago es manual con un comprobante. Este recordatorio solo aplica si el coach cobra por fuera. Está "Por validar".
+- **Sesión programada y sin confirmar (CO-05, CO-14):** programar sesiones **sí funciona** desde el detalle del asesorado (ASE-05, ATL-36), y el atleta puede confirmarla (ATL-40). El botón rápido del panel todavía dice "en desarrollo" (DAS-14). Hoy el sitio solo deja una notificación al programarla; no recuerda antes de la sesión.
+- **Comprobante pendiente (CO-03), foto de evolución (CO-08) y datos bancarios sin configurar (CO-15).**
+
+Todos siguen las mismas reglas: un mensaje por persona al día, en horario hábil, no escribirle a quien ya pagó o ya confirmó, y dos semanas en modo prueba (solo log) antes de enviar de verdad.
+
+---
+
+## 16. Glosario
 
 | Término | Significado |
 | --- | --- |

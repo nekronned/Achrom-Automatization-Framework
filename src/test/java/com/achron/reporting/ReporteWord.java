@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -70,7 +71,7 @@ public final class ReporteWord {
         portada(doc, "Reporte consolidado de la corrida", Configuracion.url(), segundos);
         indice(doc);
 
-        List<Caso> todos = new java.util.ArrayList<>();
+        List<Caso> todos = new ArrayList<>();
         porModulo.values().forEach(todos::addAll);
         resumenEjecutivo(doc, todos);
 

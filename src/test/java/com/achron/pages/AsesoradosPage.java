@@ -11,6 +11,11 @@ public class AsesoradosPage {
     private static final By FECHA = By.cssSelector("[role='dialog'][data-state='open'] input[type='date']");
     private static final By HORA = By.cssSelector("[role='dialog'][data-state='open'] input[type='time']");
     private static final By NOTAS = By.cssSelector("[role='dialog'][data-state='open'] textarea");
+    private static final By BUSCADOR = By.cssSelector("main input[placeholder^='Buscar']");
+    private static final By FILAS = By.cssSelector("main tbody tr");
+    /** Un campo o un boton de editar/peso en el detalle del asesorado. */
+    private static final By CONTROL_DE_PESO = By.xpath("//main//input | //main//button[contains(translate(., 'EDITARPSO', 'editarpso'), 'editar')"
+            + " or contains(translate(., 'PESO', 'peso'), 'peso')]");
 
     private final Acciones web;
 
@@ -27,6 +32,23 @@ public class AsesoradosPage {
         return web.texto(filaDe(nombre));
     }
 
+    public void buscar(String nombre) {
+        web.escribir(BUSCADOR, nombre);
+    }
+
+    public int filasVisibles() {
+        return web.todos(FILAS).size();
+    }
+
+    /** Mensaje del navegador en el campo de fecha de la sesion ("" si no hay). */
+    public String mensajeFechaSesion() {
+        return web.mensajeNavegador(By.cssSelector("[role='dialog'] input[type='date']"));
+    }
+
+    public boolean hayControlDePeso() {
+        return web.existe(CONTROL_DE_PESO);
+    }
+
     public boolean apareceEnLista(String nombre) {
         return web.esperarQue("respuesta", d -> !fila(nombre).isEmpty());
     }
@@ -34,7 +56,7 @@ public class AsesoradosPage {
     /** Menu (...) de la fila del asesorado > "Ver perfil completo". */
     public void verPerfilCompleto(String nombre) {
         web.clic(By.xpath("//main//tr[.//*[contains(normalize-space(), '" + nombre + "')]]//button"));
-        web.clic(By.xpath("//*[@role='menuitem'][normalize-space()='Ver perfil completo']"));
+        web.clic(Acciones.opcionDeMenu("Ver perfil completo"));
         web.esperarTexto("Perfil de " + nombre);
     }
 
@@ -43,11 +65,11 @@ public class AsesoradosPage {
     }
 
     public void botonDelDialogo(String texto) {
-        web.clic(By.xpath("//*[@role='dialog'][@data-state='open']//button[normalize-space()='" + texto + "']"));
+        web.clic(Acciones.botonDelDialogo(texto));
     }
 
     public boolean botonDelDialogoHabilitado(String texto) {
-        return web.encontrar(By.xpath("//*[@role='dialog'][@data-state='open']//button[normalize-space()='" + texto + "']")).isEnabled();
+        return web.encontrar(Acciones.botonDelDialogo(texto)).isEnabled();
     }
 
     /** fecha en formato yyyy-MM-dd y hora HH:mm, como los pide el campo del navegador. */
@@ -59,7 +81,7 @@ public class AsesoradosPage {
 
     public void elegirMetodologia(String nombre) {
         web.clic(By.xpath("//*[@role='dialog'][@data-state='open']//*[@role='combobox']"));
-        web.clic(By.xpath("//*[@role='option'][normalize-space()='" + nombre + "']"));
+        web.elegirOpcion(nombre);
     }
 
     public String textoDialogo() {
@@ -92,7 +114,7 @@ public class AsesoradosPage {
     /** Elige una opcion en la lista desplegable numero n (desde 1) de la pagina. */
     public void filtrar(int n, String opcion) {
         web.clic(By.xpath("(//main//*[@role='combobox'])[" + n + "]"));
-        web.clic(By.xpath("//*[@role='option'][normalize-space()='" + opcion + "']"));
+        web.elegirOpcion(opcion);
     }
 
     /** En la ventana "Añadir a rutina": crea un entrenamiento nuevo con ese nombre y continua. */

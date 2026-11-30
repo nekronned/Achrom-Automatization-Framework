@@ -1,6 +1,7 @@
 package com.achron.pages;
 
 import com.achron.core.Acciones;
+import com.achron.reporting.Log;
 import org.openqa.selenium.By;
 
 /** Pantalla de acceso (/auth): iniciar sesion y recuperar contraseña. */
@@ -25,7 +26,7 @@ public class LoginPage {
         web.irA("auth");
         // a veces el sitio entrega la pagina en blanco: se recarga una vez y queda anotado en el log
         if (!web.esperarQue("respuesta", d -> web.existe(EMAIL))) {
-            com.achron.reporting.Log.get().warn("la pagina de inicio de sesion no cargo ({}); se recarga", web.url());
+            Log.get().warn("la pagina de inicio de sesion no cargo ({}); se recarga", web.url());
             web.recargar();
         }
         web.encontrar(EMAIL);

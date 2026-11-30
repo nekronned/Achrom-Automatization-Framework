@@ -3,6 +3,7 @@ package com.achron.pages;
 import com.achron.core.Acciones;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 
@@ -35,7 +36,7 @@ public class EjerciciosPage {
     }
 
     /** Espera a que la lista cumpla la condicion despues de buscar o filtrar. */
-    public List<String> nombresCuando(java.util.function.Predicate<List<String>> condicion) {
+    public List<String> nombresCuando(Predicate<List<String>> condicion) {
         web.esperarQue("corta", d -> condicion.test(nombres()));
         return nombres();
     }
@@ -54,7 +55,7 @@ public class EjerciciosPage {
 
     public void filtrarPorCategoria(String categoria) {
         web.clic(By.cssSelector("main [role='combobox']"));
-        web.clic(By.xpath("//*[@role='option'][normalize-space()='" + categoria + "']"));
+        web.elegirOpcion(categoria);
     }
 
     public int cuantosSeLlaman(String nombre) {
@@ -63,6 +64,24 @@ public class EjerciciosPage {
 
     public boolean apareceEnLista(String nombre) {
         return web.esperarQue("respuesta", d -> cuantosSeLlaman(nombre) > 0);
+    }
+
+    public boolean hayBotonCrear() {
+        return web.existe(CREAR);
+    }
+
+    /** Escribe en un campo de la ventana abierta por su id ("name", "muscle", "edit-description"...). */
+    public void escribirCampo(String id, String valor) {
+        web.escribir(By.id(id), valor);
+    }
+
+    public String valorCampo(String id) {
+        return web.valor(By.id(id));
+    }
+
+    /** Mensaje de validacion del navegador en ese campo ("" si no hay). */
+    public String mensajeNavegador(String id) {
+        return web.mensajeNavegador(By.id(id));
     }
 
     public void abrirCrear() {
@@ -77,7 +96,7 @@ public class EjerciciosPage {
     }
 
     public void botonDelDialogo(String texto) {
-        web.clic(By.xpath("//*[@role='dialog'][@data-state='open']//button[normalize-space()='" + texto + "']"));
+        web.clic(Acciones.botonDelDialogo(texto));
     }
 
     public void abrirEditar(String nombre) {

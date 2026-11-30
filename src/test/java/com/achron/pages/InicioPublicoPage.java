@@ -62,6 +62,6 @@ public class InicioPublicoPage {
 
     public void cambiarIdioma(String opcion) {
         web.clicVisible(By.xpath("//button[normalize-space()='ES' or normalize-space()='es']"));
-        web.clic(By.xpath("//*[@role='menuitem'][normalize-space()='" + opcion + "']"));
+        web.clic(Acciones.opcionDeMenu(opcion));
     }
 }

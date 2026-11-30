@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebElement;
 
@@ -21,11 +22,15 @@ public class AtletaPage {
 
     private static final By MONTO = By.id("amount");
     private static final By COMPROBANTE = By.cssSelector("main input[type='file']");
-    public static final By MENSAJE = By.cssSelector("input[placeholder='Escribe un mensaje aquí...']");
-    public static final By ENVIAR_MENSAJE = By.cssSelector("main button:has(svg.lucide-send)");
     private static final By REGISTRAR_PAGO = By.xpath("//main//button[normalize-space()='Registrar y enviar']");
     private static final By GUARDAR_FOTO = By.xpath("//*[@role='dialog'][@data-state='open']//button[contains(normalize-space(), 'Confirmar y guardar')]");
     private static final By MENU = By.cssSelector("aside a, nav a");
+    private static final By FOTO_PERFIL = By.id("avatar-upload");
+    private static final By PESO_EDITABLE = By.xpath("//main//*[normalize-space()='Peso actual']/following::input[1][ancestor::*[contains(.,'Solo tu coach')]]");
+    private static final By PESTANA_METODOLOGIAS = By.xpath("(//main//*[normalize-space()='Metodologías'])[last()]");
+    public static final By CONFIRMAR_SESION = By.xpath("(//main//*[contains(normalize-space(text()), 'Haz clic para confirmar')])[1]");
+    private static final By CONFIRMAR_EN_VENTANA = By.xpath("(//*[@role='dialog'][@data-state='open']//button"
+            + "[contains(translate(normalize-space(), 'CONFIRMAR', 'confirmar'), 'confirmar')])[1]");
 
     private final Acciones web;
 
@@ -56,7 +61,7 @@ public class AtletaPage {
      */
     public void salir() {
         web.irA("auth");
-        ((org.openqa.selenium.JavascriptExecutor) web.driver()).executeScript("window.localStorage.clear(); window.sessionStorage.clear();");
+        ((JavascriptExecutor) web.driver()).executeScript("window.localStorage.clear(); window.sessionStorage.clear();");
         web.driver().manage().deleteAllCookies();
         web.irA("auth");
     }
@@ -83,7 +88,7 @@ public class AtletaPage {
     }
 
     public void confirmarElegir() {
-        web.clic(By.xpath("//*[@role='dialog'][@data-state='open']//button[normalize-space()='Sí, elegir']"));
+        web.clic(Acciones.botonDelDialogo("Sí, elegir"));
         web.esperarTexto("Tu coach");
     }
 
@@ -148,6 +153,26 @@ public class AtletaPage {
 
     public String valorPerfil(String id) {
         return web.valor(By.id(id));
+    }
+
+    /** Mensaje de validacion del navegador en un campo del perfil o del pago ("" si no hay). */
+    public String mensajeNavegador(String id) {
+        return web.mensajeNavegador(By.id(id));
+    }
+
+    /** Elige el objetivo en la primera lista del perfil. */
+    public void elegirObjetivo(String objetivo) {
+        web.clic(By.xpath("(//main//*[@role='combobox'])[1]"));
+        web.elegirOpcion(objetivo);
+    }
+
+    public void subirFotoDePerfil(Path imagen) {
+        web.subirArchivo(FOTO_PERFIL, imagen);
+    }
+
+    /** Espera a que el perfil muestre una imagen (la foto). */
+    public boolean tieneFotoDePerfil() {
+        return web.esperarQue("respuesta", d -> web.existe(By.cssSelector("main img")));
     }
 
     public void guardarPerfil() {
@@ -221,17 +246,43 @@ public class AtletaPage {
 
     // ---------- chat ----------
 
-    public void abrirChat() {
-        web.irA("chat");
-        web.encontrar(MENSAJE);
+    public ChatPage abrirChat() {
+        ChatPage chat = new ChatPage(web);
+        chat.abrirConversacionConCoach();
+        return chat;
     }
 
     public void escribirAlCoach(String mensaje) {
-        abrirChat();
-        web.escribir(MENSAJE, mensaje);
-        web.clic(ENVIAR_MENSAJE);
-        if (!web.esperarTexto(mensaje)) {
+        if (!abrirChat().enviarMensaje(mensaje)) {
             throw new IllegalStateException("El mensaje del atleta no aparecio en el chat");
         }
+    }
+
+    // ---------- panel: peso, metodologias y sesiones ----------
+
+    /** true si el panel deja escribir el peso (solo el coach deberia poder). */
+    public boolean pesoEditable() {
+        return web.existe(PESO_EDITABLE);
+    }
+
+    public void abrirMetodologias() {
+        web.clic(PESTANA_METODOLOGIAS);
+    }
+
+    public boolean haySesionPorConfirmar() {
+        return web.existe(CONFIRMAR_SESION);
+    }
+
+    /**
+     * Clic en "Haz clic para confirmar"; si se abre una ventana, confirma ahi tambien.
+     * @return el texto de la ventana que se abrio ("" si no se abrio ninguna)
+     */
+    public String confirmarSesion() {
+        web.clic(CONFIRMAR_SESION);
+        String ventana = web.aparece(Acciones.DIALOGO) ? web.texto(Acciones.DIALOGO) : "";
+        if (!ventana.isEmpty() && web.existe(CONFIRMAR_EN_VENTANA)) {
+            web.clic(CONFIRMAR_EN_VENTANA);
+        }
+        return ventana;
     }
 }

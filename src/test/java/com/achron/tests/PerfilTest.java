@@ -13,7 +13,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.openqa.selenium.By;
 
 @Tag("perfil")
 @Modulo(nombre = "Perfil", titulo = "Perfil del coach", ruta = "profile")
@@ -85,7 +84,7 @@ class PerfilTest extends BaseTest {
                 break;
 
             case "emailBloqueado": {
-                boolean bloqueado = !web.encontrar(By.id("email")).isEnabled() || web.encontrar(By.id("email")).getAttribute("readonly") != null;
+                boolean bloqueado = perfil.emailBloqueado();
                 verificar("Campo email bloqueado", "deshabilitado o solo lectura", bloqueado ? "bloqueado" : "editable", bloqueado);
                 if (!bloqueado) perfil.escribir("email", valor);
                 verificar("El email no cambia", cuenta.email, perfil.valor("email"), perfil.valor("email").equals(cuenta.email));
@@ -116,7 +115,7 @@ class PerfilTest extends BaseTest {
                 perfil.escribir(campo, valor);
                 perfil.guardar(campo);
                 String aviso = web.esperarAviso();
-                String errores = String.join(" ", web.mensajeNavegador(By.id(campo)), perfil.errores(campo),
+                String errores = String.join(" ", perfil.mensajeNavegador(campo), perfil.errores(campo),
                         aviso.contains("actualizado") ? "" : aviso).trim();
                 verificar("Sin mensaje de guardado", "no aparece '¡Perfil actualizado!'", siVacio(aviso, "ningun aviso"), !aviso.contains("actualizado"));
                 verificar("Mensaje de error visible", "un texto que explique el error", siVacio(errores, "ningun mensaje"), !errores.isBlank());
@@ -131,7 +130,7 @@ class PerfilTest extends BaseTest {
                 int cantidad = Integer.parseInt(valor);
                 perfil.escribir(campo, "x".repeat(cantidad));
                 int largo = perfil.valor(campo).length();
-                String contador = web.texto(By.xpath("//*[contains(text(), 'caracteres restantes')]"));
+                String contador = perfil.contadorDeCaracteres();
                 caso.dato(campo + " = " + cantidad + " letras 'x'");
                 verificar("Limite de 500 caracteres", "maximo 500", largo + " caracteres", largo <= 500);
                 verificar("Contador no negativo", "0 caracteres restantes o mas", contador, !contador.contains("-"));
@@ -231,7 +230,7 @@ class PerfilTest extends BaseTest {
 
             case "cambiarClave": {
                 perfil.cambiarClave();
-                boolean formulario = web.esperarQue("corta", d -> web.existe(Acciones.DIALOGO) || web.existe(By.cssSelector("input[type='password']")));
+                boolean formulario = web.esperarQue("corta", d -> web.existe(Acciones.DIALOGO) || perfil.hayCampoDeClave());
                 verificar("Abre un formulario para cambiar la contraseña", "ventana o pagina con campos de contraseña",
                         formulario ? "se abrio el formulario" : "no hay formulario (url: " + web.url() + ")", formulario);
                 break;
