@@ -48,7 +48,6 @@ public final class Hallazgos {
                 if (caso.resultado() == Caso.Resultado.FALLO) {
                     boolean nuevo = !yaReportados.contains(caso.id());
                     lineas.add(linea(caso, nuevo ? "Nuevo" : "Ya reportado"));
-                    if (nuevo) ServiceNow.avisarHallazgo(caso);
                 }
             }
             Files.write(archivo, lineas, StandardCharsets.UTF_8);

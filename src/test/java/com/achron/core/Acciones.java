@@ -8,6 +8,7 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.openqa.selenium.By;
+import org.openqa.selenium.Dimension;
 import org.openqa.selenium.ElementClickInterceptedException;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.Keys;
@@ -83,6 +84,22 @@ public class Acciones {
 
     public void recargar() {
         driver.navigate().refresh();
+    }
+
+    /** Boton Atras del navegador. */
+    public void volverAtras() {
+        driver.navigate().back();
+    }
+
+    /** Cuantas ventanas o pestanas tiene abiertas el navegador. */
+    public int ventanasAbiertas() {
+        return driver.getWindowHandles().size();
+    }
+
+    /** Pone la ventana del tamano de un celular, segun ventana.movil de config.properties (ej: 400x850). */
+    public void ventanaDeCelular() {
+        String[] tamano = Configuracion.texto("ventana.movil").split("x");
+        driver.manage().window().setSize(new Dimension(Integer.parseInt(tamano[0].trim()), Integer.parseInt(tamano[1].trim())));
     }
 
     // ----- buscar -----

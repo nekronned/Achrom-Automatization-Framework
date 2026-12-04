@@ -11,7 +11,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.openqa.selenium.Dimension;
 
 @Tag("panel")
 @Modulo(nombre = "Panel", titulo = "Panel de control y menú", ruta = "dashboard")
@@ -170,7 +169,7 @@ class PanelTest extends BaseTest {
             }
 
             case "menuMovil": {
-                driver.manage().window().setSize(new Dimension(400, 850));
+                web.ventanaDeCelular();
                 web.recargar();
                 web.encontrar(Acciones.MAIN);
                 boolean ocultoAntes = !menu.seVe();

@@ -89,6 +89,9 @@ AutomatizacionAchrom
 ├── pom.xml                       versiones y librerías del proyecto
 ├── README.md                     este documento
 ├── lee_me.txt                    descripción corta y el contador "Corridas: N"
+├── docs
+│   ├── Entregables_Automatizacion_Achron.xlsx   EL Excel del proyecto (sección 15)
+│   └── Guia_Automatizacion_Oppy_Achron.pdf      guía completa: herramientas, código, cómo construir y delegar pruebas
 ├── src/test/java/com/achron
 │   ├── config
 │   │   ├── Configuracion.java    lee config.properties y datos.properties (-D gana)
@@ -116,8 +119,7 @@ AutomatizacionAchrom
 │   │   ├── ReporteWord.java      reportes Word (por módulo y consolidado)
 │   │   ├── Hallazgos.java        Hallazgos_<fecha>.txt
 │   │   ├── Historial.java        historial_corridas.csv e Informe_<fecha>.txt
-│   │   ├── Log.java              archivo de log de la corrida
-│   │   └── ServiceNow.java       crea incidentes (INC) en ServiceNow; apagado por defecto
+│   │   └── Log.java              archivo de log de la corrida
 │   └── tests                     una clase por módulo
 │       ├── RegistroTest, SesionTest, InicioPublicoTest, PanelTest,
 │       ├── PerfilTest, EjerciciosTest, BibliotecaTest, SeccionesTest,
@@ -138,7 +140,6 @@ AutomatizacionAchrom
     ├── historial_corridas.csv    todas las corridas (no se mueve)
     ├── logs/                     el log de la última corrida
     ├── entregables/
-    │   ├── Entregables_Automatizacion_Achron.xlsx   EL Excel del proyecto (sección 15)
     │   └── Achron_Framework_v2.3.zip                 la última versión entregada
     └── historico/                todo lo anterior, en el mismo orden:
         ├── <Modulo>/  logs/  consolidados/  hallazgos-e-informes/
@@ -147,7 +148,7 @@ AutomatizacionAchrom
 
 La regla es simple: **las pruebas dicen qué revisar, las páginas saben dónde está cada cosa y `core` sabe cómo tocar el navegador.**
 
-Esa regla se cumple al 100 %: en `tests` no hay ni un `By.` (localizador). Si una prueba necesita algo nuevo de la pantalla, primero se agrega un método en la página y la prueba lo llama.
+Esa regla se cumple al 100 %: en `tests` no hay ni un `By.` (localizador) ni se usa el `driver` directamente (volver atrás, tamaño de celular y ventanas abiertas también están en `Acciones`). Si una prueba necesita algo nuevo de la pantalla, primero se agrega un método en la página y la prueba lo llama.
 
 ---
 
@@ -264,6 +265,7 @@ Todo lo que puede cambiar está fuera del código. Cualquier valor se puede pisa
 | `navegador` | `chrome` o `edge` | `chrome` |
 | `navegador.headless` | Correr sin abrir ventana | `false` |
 | `navegador.dejarAbierto` | No cerrar el navegador (para revisar a mano) | `false` |
+| `ventana.movil` | Tamaño de la ventana en los casos de vista de celular | `400x850` |
 | `espera.corta` / `espera.respuesta` / `espera.larga` | Tiempos máximos de espera, en segundos | `3` / `5` / `10` |
 | `carpeta.reportes`, `carpeta.logs` | Dónde se guardan los resultados | `reportes de cada modulo` |
 | `archivo.corridas` | Dónde va el contador "Corridas: N" | `lee_me.txt` |
@@ -339,16 +341,7 @@ Los umbrales están en la hoja Supuestos:
 - un módulo que dura más de 1,5 veces su promedio = lento;
 - si no hubo corrida hoy, sale una alerta.
 
-**Integración con ServiceNow** (`reporting/ServiceNow.java`):
-
-- **Corrida rota:** cuando una corrida queda ROTA, crea un incidente (INC) con el resumen y la ruta del log.
-- **Hallazgos nuevos:** con `servicenow.incidentePorHallazgo=true`, crea además un INC por cada hallazgo nuevo.
-- **Cómo se configura:** viene apagada (`servicenow.habilitado=false`) y, mientras tanto, solo escribe en el log qué incidente habría creado. Para encenderla:
-  1. llenar en `config.properties` los valores `servicenow.url`, `servicenow.usuario` y `servicenow.grupo`;
-  2. pasar la clave con `-Dservicenow.clave=...` o en la variable de entorno `SERVICENOW_CLAVE`. Nunca se escribe en el archivo;
-  3. poner `servicenow.habilitado=true`.
-
-  Usa la API REST de ServiceNow (`/api/now/table/incident`).
+**Tickets automáticos (para después):** crear un ticket por cada corrida ROTA o por cada hallazgo nuevo queda pendiente. Por ahora no se trabaja con ServiceNow, así que esa integración se quitó del código. Cuando se defina la herramienta, se agrega en `reporting` y se llama desde `EventosCorrida` (corrida rota) y `Hallazgos` (hallazgo nuevo).
 
 ---
 
@@ -431,7 +424,7 @@ El siguiente libre es **15**. Si solo se necesitan los datos de una cuenta sin c
 
 ## 15. Procesos manuales y recordatorios (el Excel)
 
-La automatización de pruebas es la primera pieza. La siguiente es quitarle trabajo repetitivo al coach. Para eso hay **un solo Excel**: `reportes de cada modulo/entregables/Entregables_Automatizacion_Achron.xlsx`.
+La automatización de pruebas es la primera pieza. La siguiente es quitarle trabajo repetitivo al coach. Para eso hay **un solo Excel**: `docs/Entregables_Automatizacion_Achron.xlsx`.
 
 | Hoja | Qué tiene |
 | --- | --- |

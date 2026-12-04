@@ -82,7 +82,7 @@ class SesionTest extends BaseTest {
                 new MenuLateral(web).cerrarSesion();
                 verificar("Vuelve a la pantalla de acceso", "url con /auth", web.esperarUrl("/auth") ? web.url() : "sigue en " + web.url(), web.url().contains("/auth"));
                 if (accion.equals("salirYVolver")) {
-                    driver.navigate().back();
+                    web.volverAtras();
                     web.esperarQue("corta", d -> d.getCurrentUrl().contains("/auth"));
                     boolean veElPanel = web.url().contains("/dashboard") && web.textoPagina().contains("Panel de control");
                     verificar("Volver atras no muestra el panel", "sigue pidiendo iniciar sesion", web.url(), !veElPanel);

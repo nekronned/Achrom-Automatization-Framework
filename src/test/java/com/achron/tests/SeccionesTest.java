@@ -168,7 +168,7 @@ class SeccionesTest extends BaseTest {
                         || web.existe(Acciones.AVISO) || !web.textoPagina().equals(antes));
                 String aviso = web.texto(Acciones.AVISO);
                 boolean dialogo = web.hayDialogoAbierto();
-                boolean otraPagina = !web.url().equals(urlAntes) || driver.getWindowHandles().size() > 1;
+                boolean otraPagina = !web.url().equals(urlAntes) || web.ventanasAbiertas() > 1;
                 boolean cambio = !web.textoPagina().equals(antes);
                 boolean seMovio = Math.abs(seccion.scrollVertical() - scrollAntes) > 50;
                 String obtenido = dialogo ? "se abrio una ventana" : otraPagina ? "abrio " + web.url() : !aviso.isEmpty() ? "aviso: " + aviso
